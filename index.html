@@ -1,0 +1,669 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="A simple, free logout time calculator. Calculate your 8-hour shift logout time using your current login duration and previous break time.">
+  <title>Logout Time Calculator</title>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f5f7fb;
+      --surface: #ffffff;
+      --text: #182230;
+      --muted: #687386;
+      --border: #e2e7ef;
+      --accent: #315efb;
+      --accent-hover: #244bd3;
+      --success: #18794e;
+      --success-bg: #edf8f2;
+      --warning: #946200;
+      --warning-bg: #fff8e8;
+      --error: #bd3535;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 32px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--page);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 440px;
+      padding: 30px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 28px rgba(24, 34, 48, 0.045);
+    }
+
+    .heading {
+      margin: 0 0 8px;
+      font-size: 25px;
+      line-height: 1.25;
+      letter-spacing: -0.7px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .field {
+      margin-bottom: 21px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    input {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+      caret-color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input::placeholder {
+      color: #9aa3b2;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(49, 94, 251, 0.12);
+    }
+
+    .hint {
+      min-height: 19px;
+      margin: 7px 1px 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .hint.valid {
+      color: var(--success);
+    }
+
+    .hint.invalid {
+      color: var(--error);
+    }
+
+    button {
+      width: 100%;
+      min-height: 47px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 9px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(49, 94, 251, 0.25);
+      outline-offset: 2px;
+    }
+
+    .calculate {
+      margin-top: 3px;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .calculate:hover {
+      background: var(--accent-hover);
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: #fafbfe;
+    }
+
+    .result[hidden] {
+      display: none;
+    }
+
+    .result-label {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .result-time {
+      margin: 0;
+      font-size: clamp(27px, 7vw, 34px);
+      font-weight: 750;
+      letter-spacing: -1px;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+
+    .result-date {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .warning {
+      border-color: #f0dca9;
+      background: var(--warning-bg);
+    }
+
+    .warning .result-label {
+      color: var(--warning);
+    }
+
+    .warning-message {
+      margin: 0;
+      color: #765500;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .actions button {
+      min-height: 42px;
+      font-size: 13px;
+    }
+
+    .copy {
+      background: #eaf0ff;
+      color: #244bd3;
+    }
+
+    .copy:hover {
+      background: #dce6ff;
+    }
+
+    .reset {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #465164;
+    }
+
+    .reset:hover {
+      background: #f5f7fb;
+    }
+
+    .footer {
+      margin: 23px 0 0;
+      color: #929baa;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 18px 12px;
+      }
+
+      .calculator {
+        padding: 23px 19px;
+      }
+
+      .heading {
+        font-size: 23px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="calculator">
+    <h1 class="heading">Logout Time Calculator</h1>
+    <p class="subtitle">
+      Calculate when you can log out after completing your 8-hour shift.
+    </p>
+
+    <div class="field">
+      <label for="loginTime">Current Login Time</label>
+      <input
+        id="loginTime"
+        type="text"
+        inputmode="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="e.g. 5h 18m 16s"
+        aria-describedby="loginHint"
+      >
+      <p class="hint" id="loginHint" aria-live="polite">
+        Enter your elapsed login duration. Example: 5h 18m 16s
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="subtractTime">
+        Time to Be Subtracted (Yesterday's break time after 12:00 AM)
+      </label>
+      <input
+        id="subtractTime"
+        type="text"
+        inputmode="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="e.g. 25m 30s"
+        aria-describedby="subtractHint"
+      >
+      <p class="hint" id="subtractHint" aria-live="polite">
+        Enter the previous day's break duration after midnight. Example: 25m 30s
+      </p>
+    </div>
+
+    <button class="calculate" id="calculateButton" type="button">
+      Calculate Logout Time
+    </button>
+
+    <section class="result" id="result" aria-live="polite" hidden>
+      <p class="result-label" id="resultLabel">YOUR LOGOUT TIME</p>
+      <p class="result-time" id="resultTime"></p>
+      <p class="result-date" id="resultDate"></p>
+      <p class="warning-message" id="warningMessage" hidden></p>
+
+      <div class="actions" id="resultActions">
+        <button class="copy" id="copyButton" type="button">
+          Copy Logout Time
+        </button>
+        <button class="reset" id="resetButton" type="button">
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <p class="footer">Free calculator · Calculations run on your device</p>
+  </main>
+
+  <script>
+    "use strict";
+
+    const loginInput = document.getElementById("loginTime");
+    const subtractInput = document.getElementById("subtractTime");
+
+    const loginHint = document.getElementById("loginHint");
+    const subtractHint = document.getElementById("subtractHint");
+
+    const calculateButton = document.getElementById("calculateButton");
+    const copyButton = document.getElementById("copyButton");
+    const resetButton = document.getElementById("resetButton");
+
+    const result = document.getElementById("result");
+    const resultLabel = document.getElementById("resultLabel");
+    const resultTime = document.getElementById("resultTime");
+    const resultDate = document.getElementById("resultDate");
+    const warningMessage = document.getElementById("warningMessage");
+    const resultActions = document.getElementById("resultActions");
+
+    let calculatedText = "";
+
+    /*
+      Accepted examples:
+      8h 18m 16s
+      8h18m16s
+      8 h 18 m 16 s
+      8H 18M 16S
+      8hr 18min 16sec
+      8 hours 18 minutes 16 seconds
+      08:18:16
+      8h
+      18m 16s
+      8h 16s
+    */
+
+    function parseDuration(value) {
+      const text = value.trim();
+
+      if (!text) {
+        return { valid: false, error: "Please enter a duration." };
+      }
+
+      // Colon format must contain exactly hours:minutes:seconds.
+      if (text.includes(":")) {
+        const match = text.match(/^(\d+):(\d{1,2}):(\d{1,2})$/);
+
+        if (!match) {
+          return {
+            valid: false,
+            error: "Use HH:MM:SS format, for example 08:18:16."
+          };
+        }
+
+        const hours = Number(match[1]);
+        const minutes = Number(match[2]);
+        const seconds = Number(match[3]);
+
+        if (minutes > 59 || seconds > 59) {
+          return {
+            valid: false,
+            error: "Minutes and seconds must be between 0 and 59."
+          };
+        }
+
+        return {
+          valid: true,
+          seconds: hours * 3600 + minutes * 60 + seconds
+        };
+      }
+
+      const unitPattern =
+        /(\d+)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)/iy;
+
+      const unitValues = {
+        h: "hours",
+        hr: "hours",
+        hrs: "hours",
+        hour: "hours",
+        hours: "hours",
+        m: "minutes",
+        min: "minutes",
+        mins: "minutes",
+        minute: "minutes",
+        minutes: "minutes",
+        s: "seconds",
+        sec: "seconds",
+        secs: "seconds",
+        second: "seconds",
+        seconds: "seconds"
+      };
+
+      const values = {
+        hours: 0,
+        minutes: 0,
+        seconds: 0
+      };
+
+      const seen = new Set();
+      let position = 0;
+      let tokenCount = 0;
+
+      while (position < text.length) {
+        // Spaces and commas may separate components.
+        while (
+          position < text.length &&
+          /[\s,]/.test(text[position])
+        ) {
+          position++;
+        }
+
+        if (position >= text.length) break;
+
+        unitPattern.lastIndex = position;
+        const match = unitPattern.exec(text);
+
+        if (!match) {
+          return {
+            valid: false,
+            error: "Use a clear duration such as 8h 18m 16s."
+          };
+        }
+
+        const number = Number(match[1]);
+        const unitText = match[2].toLowerCase();
+        const unit = unitValues[unitText];
+
+        if (!Number.isSafeInteger(number)) {
+          return {
+            valid: false,
+            error: "Please enter a valid whole-number duration."
+          };
+        }
+
+        if (seen.has(unit)) {
+          return {
+            valid: false,
+            error: "Do not enter the same time unit more than once."
+          };
+        }
+
+        if (unit !== "hours" && number > 59) {
+          return {
+            valid: false,
+            error: "Minutes and seconds must be between 0 and 59."
+          };
+        }
+
+        seen.add(unit);
+        values[unit] = number;
+        tokenCount++;
+        position = unitPattern.lastIndex;
+      }
+
+      if (tokenCount === 0) {
+        return {
+          valid: false,
+          error: "Enter a duration such as 8h 18m 16s."
+        };
+      }
+
+      const totalSeconds =
+        values.hours * 3600 +
+        values.minutes * 60 +
+        values.seconds;
+
+      if (!Number.isSafeInteger(totalSeconds)) {
+        return {
+          valid: false,
+          error: "This duration is too large."
+        };
+      }
+
+      return { valid: true, seconds: totalSeconds };
+    }
+
+    function setHint(element, message, state = "") {
+      element.textContent = message;
+      element.className = "hint" + (state ? " " + state : "");
+    }
+
+    function validateField(input, hint, label) {
+      if (!input.value.trim()) {
+        setHint(
+          hint,
+          label === "login"
+            ? "Enter your elapsed login duration. Example: 5h 18m 16s"
+            : "Enter the previous day's break duration after midnight. Example: 25m 30s"
+        );
+        return;
+      }
+
+      const parsed = parseDuration(input.value);
+
+      if (!parsed.valid) {
+        setHint(hint, parsed.error, "invalid");
+        return;
+      }
+
+      setHint(hint, "Duration recognized.", "valid");
+    }
+
+    function clearResult() {
+      calculatedText = "";
+      result.hidden = true;
+      result.classList.remove("warning");
+      resultTime.textContent = "";
+      resultDate.textContent = "";
+      warningMessage.hidden = true;
+      warningMessage.textContent = "";
+      resultActions.hidden = false;
+    }
+
+    function showRestrictedTimeWarning() {
+      clearResult();
+
+      result.hidden = false;
+      result.classList.add("warning");
+      resultLabel.textContent = "CALCULATION TEMPORARILY UNAVAILABLE";
+      resultTime.textContent = "";
+      resultDate.textContent = "";
+
+      warningMessage.textContent =
+        "You can't calculate logout time between 12:00 AM and 3:00 AM. Please try again after 3:00 AM.";
+
+      warningMessage.hidden = false;
+      resultActions.hidden = true;
+    }
+
+    function calculateLogoutTime() {
+      // Check local device time before validating or calculating.
+      const currentTime = new Date();
+      const currentHour = currentTime.getHours();
+
+      if (currentHour >= 0 && currentHour < 3) {
+        showRestrictedTimeWarning();
+        return;
+      }
+
+      const input1 = parseDuration(loginInput.value);
+      const input2 = parseDuration(subtractInput.value);
+
+      validateField(loginInput, loginHint, "login");
+      validateField(subtractInput, subtractHint, "subtract");
+
+      if (!input1.valid || !input2.valid) {
+        clearResult();
+        return;
+      }
+
+      // Exact calculation formula.
+      const startingTime =
+        Date.now() - (input1.seconds - input2.seconds) * 1000;
+
+      const logoutTime =
+        startingTime + (8 * 60 * 60 * 1000);
+
+      const logoutDate = new Date(logoutTime);
+
+      const formattedTime = new Intl.DateTimeFormat(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      }).format(logoutDate);
+
+      const formattedDate = new Intl.DateTimeFormat(undefined, {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      }).format(logoutDate);
+
+      calculatedText = formattedTime + " · " + formattedDate;
+
+      result.hidden = false;
+      result.classList.remove("warning");
+      resultLabel.textContent = "YOUR LOGOUT TIME";
+      resultTime.textContent = formattedTime;
+      resultDate.textContent = formattedDate;
+      warningMessage.hidden = true;
+      resultActions.hidden = false;
+    }
+
+    async function copyLogoutTime() {
+      if (!calculatedText) return;
+
+      try {
+        await navigator.clipboard.writeText(calculatedText);
+        copyButton.textContent = "Copied!";
+      } catch (error) {
+        // Fallback for browsers that do not allow Clipboard API access.
+        const temporaryInput = document.createElement("textarea");
+        temporaryInput.value = calculatedText;
+        temporaryInput.style.position = "fixed";
+        temporaryInput.style.opacity = "0";
+        document.body.appendChild(temporaryInput);
+        temporaryInput.select();
+
+        const copied = document.execCommand("copy");
+        temporaryInput.remove();
+
+        copyButton.textContent = copied ? "Copied!" : "Copy failed";
+      }
+
+      window.setTimeout(() => {
+        copyButton.textContent = "Copy Logout Time";
+      }, 1600);
+    }
+
+    function resetCalculator() {
+      loginInput.value = "";
+      subtractInput.value = "";
+
+      setHint(
+        loginHint,
+        "Enter your elapsed login duration. Example: 5h 18m 16s"
+      );
+
+      setHint(
+        subtractHint,
+        "Enter the previous day's break duration after midnight. Example: 25m 30s"
+      );
+
+      copyButton.textContent = "Copy Logout Time";
+      clearResult();
+      loginInput.focus();
+    }
+
+    loginInput.addEventListener("input", () => {
+      validateField(loginInput, loginHint, "login");
+      clearResult();
+    });
+
+    subtractInput.addEventListener("input", () => {
+      validateField(subtractInput, subtractHint, "subtract");
+      clearResult();
+    });
+
+    calculateButton.addEventListener("click", calculateLogoutTime);
+    copyButton.addEventListener("click", copyLogoutTime);
+    resetButton.addEventListener("click", resetCalculator);
+
+    // Allow Enter to calculate from either input.
+    [loginInput, subtractInput].forEach((input) => {
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          calculateLogoutTime();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
