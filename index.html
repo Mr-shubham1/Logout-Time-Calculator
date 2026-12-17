@@ -3,30 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f6fb">
+  <meta name="theme-color" content="#f5f6ff">
   <meta name="description" content="A simple, free logout time calculator. Calculate your 8-hour shift logout time using your current login duration and previous break time.">
   <title>Logout Time Calculator</title>
 
   <style>
     :root {
       color-scheme: light;
-      --page: #f4f6fb;
+      --page: #f5f6ff;
       --surface: #ffffff;
-      --surface-soft: #f8f9fd;
-      --text: #172238;
-      --muted: #778196;
-      --border: #e7eaf1;
-      --accent: #4b5ff0;
-      --accent-dark: #394bd5;
-      --accent-soft: #eef0ff;
-      --success: #16845b;
-      --success-bg: #edf8f2;
-      --warning: #94620c;
-      --warning-bg: #fff8e9;
-      --error: #c23d4b;
-      --radius: 20px;
-      --shadow: 0 24px 70px rgba(32, 45, 82, 0.09),
-                0 3px 12px rgba(32, 45, 82, 0.035);
+      --text: #202744;
+      --muted: #68738d;
+      --border: #e5e8f2;
+      --purple: #6655e8;
+      --purple-dark: #5140cf;
+      --blue: #3985e8;
+      --mint: #16896b;
+      --coral: #df765b;
+      --success: #16845f;
+      --success-bg: #eaf8f1;
+      --warning: #93600c;
+      --warning-bg: #fff5e4;
+      --error: #c43e50;
+      --radius: 22px;
+      --shadow: 0 24px 65px rgba(49, 56, 113, 0.10),
+                0 5px 16px rgba(49, 56, 113, 0.04);
     }
 
     * {
@@ -41,14 +42,15 @@
     body {
       margin: 0;
       min-height: 100vh;
-      padding: 40px 18px;
+      padding: 36px 18px;
       display: flex;
       align-items: center;
       justify-content: center;
       background:
-        radial-gradient(ellipse at 12% 12%, rgba(110, 126, 255, 0.10), transparent 34%),
-        radial-gradient(ellipse at 90% 88%, rgba(103, 163, 255, 0.09), transparent 32%),
-        var(--page);
+        radial-gradient(ellipse at 8% 12%, rgba(132, 113, 255, 0.15), transparent 34%),
+        radial-gradient(ellipse at 94% 16%, rgba(70, 169, 223, 0.12), transparent 32%),
+        radial-gradient(ellipse at 80% 94%, rgba(79, 195, 160, 0.12), transparent 34%),
+        #f5f6ff;
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -66,12 +68,12 @@
 
     .calculator {
       width: 100%;
-      max-width: 460px;
-      padding: 34px;
+      max-width: 500px;
+      padding: 38px;
       position: relative;
       overflow: hidden;
       background: var(--surface);
-      border: 1px solid rgba(226, 231, 241, 0.9);
+      border: 1px solid rgba(226, 229, 243, 0.95);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
     }
@@ -79,11 +81,15 @@
     .calculator::before {
       content: "";
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 4px;
-      background: linear-gradient(90deg, #5869f5, #8290ff 55%, #a5b5ff);
+      inset: 0 0 auto;
+      height: 5px;
+      background: linear-gradient(
+        90deg,
+        #7058ee 0%,
+        #5488ed 42%,
+        #55bda4 75%,
+        #f0a17e 100%
+      );
     }
 
     .topline {
@@ -91,88 +97,88 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 25px;
+      margin-bottom: 30px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
       min-width: 0;
     }
 
     .brand-icon {
-      width: 37px;
-      height: 37px;
-      flex: 0 0 37px;
+      width: 43px;
+      height: 43px;
+      flex: 0 0 43px;
       display: grid;
       place-items: center;
       color: #fff;
-      background: linear-gradient(145deg, #6878ff, #4558e8);
-      border-radius: 12px;
-      box-shadow: 0 5px 12px rgba(75, 95, 240, 0.22);
+      background: linear-gradient(145deg, #8069f4, #5544d8);
+      border-radius: 14px;
+      box-shadow: 0 6px 15px rgba(102, 85, 232, 0.24);
     }
 
     .brand-icon svg {
-      width: 20px;
-      height: 20px;
+      width: 23px;
+      height: 23px;
     }
 
     .brand-name {
       margin: 0;
-      color: #34405a;
-      font-size: 12px;
-      font-weight: 750;
-      letter-spacing: 0.35px;
+      color: #414b70;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1px;
     }
 
     .shift-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 10px;
-      color: #4d5bd0;
-      background: var(--accent-soft);
-      border: 1px solid #e5e8ff;
+      gap: 7px;
+      padding: 9px 12px;
+      color: #247b68;
+      background: #eaf8f3;
+      border: 1px solid #d6efe5;
       border-radius: 30px;
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 750;
       white-space: nowrap;
     }
 
     .shift-badge svg {
-      width: 13px;
-      height: 13px;
+      width: 15px;
+      height: 15px;
     }
 
     .heading {
       margin: 0;
-      color: var(--text);
-      font-size: clamp(25px, 6vw, 30px);
+      color: #202744;
+      font-size: clamp(29px, 6vw, 34px);
       line-height: 1.2;
-      letter-spacing: -1.1px;
-      font-weight: 780;
+      letter-spacing: -1.2px;
+      font-weight: 800;
     }
 
     .subtitle {
-      max-width: 340px;
-      margin: 10px 0 29px;
+      max-width: 390px;
+      margin: 12px 0 32px;
       color: var(--muted);
-      font-size: 13.5px;
+      font-size: 15px;
       line-height: 1.7;
     }
 
     .field {
-      margin-bottom: 21px;
+      margin-bottom: 25px;
     }
 
     label {
       display: block;
-      margin-bottom: 9px;
-      color: #344057;
-      font-size: 12.5px;
-      font-weight: 700;
-      letter-spacing: 0.05px;
+      margin-bottom: 10px;
+      color: #323d5a;
+      font-size: 15px;
+      line-height: 1.5;
+      font-weight: 750;
     }
 
     .input-wrap {
@@ -182,48 +188,48 @@
     input {
       display: block;
       width: 100%;
-      min-height: 53px;
-      padding: 13px 15px;
-      border: 1px solid #e2e6ef;
-      border-radius: 11px;
+      min-height: 59px;
+      padding: 14px 17px;
+      border: 1.5px solid #e2e5f0;
+      border-radius: 13px;
       outline: none;
-      background: #fcfcfe;
-      color: #172238;
-      font-size: 15px;
-      font-weight: 550;
-      letter-spacing: 0.05px;
-      caret-color: #263b75;
+      background: #fafaff;
+      color: #252e4c;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.1px;
+      caret-color: var(--purple);
       transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
       -webkit-appearance: none;
       appearance: none;
     }
 
     input::placeholder {
-      color: #a3acbc;
-      font-weight: 400;
+      color: #a0a8bd;
+      font-weight: 450;
       opacity: 1;
     }
 
     input:hover {
-      border-color: #cbd2e2;
+      border-color: #c9c9ed;
     }
 
     input:focus {
-      border-color: var(--accent);
+      border-color: var(--purple);
       background: #fff;
-      box-shadow: 0 0 0 3px rgba(75, 95, 240, 0.12);
+      box-shadow: 0 0 0 4px rgba(102, 85, 232, 0.12);
     }
 
     input::selection {
       color: #fff;
-      background: var(--accent);
+      background: var(--purple);
     }
 
     .hint {
-      min-height: 18px;
-      margin: 8px 1px 0;
-      color: #8992a4;
-      font-size: 11.5px;
+      min-height: 20px;
+      margin: 9px 2px 0;
+      color: #78839b;
+      font-size: 13px;
       line-height: 1.55;
     }
 
@@ -237,61 +243,62 @@
 
     .calculate {
       width: 100%;
-      min-height: 52px;
-      margin-top: 3px;
-      padding: 13px 18px;
+      min-height: 57px;
+      margin-top: 2px;
+      padding: 14px 20px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
+      gap: 10px;
       border: 0;
-      border-radius: 11px;
-      background: linear-gradient(110deg, #5365f1, #4559e6);
+      border-radius: 13px;
+      background: linear-gradient(105deg, #715be9 0%, #526ce5 55%, #438cde 100%);
       color: #fff;
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.05px;
+      font-size: 16px;
+      font-weight: 750;
+      letter-spacing: 0.1px;
       cursor: pointer;
-      box-shadow: 0 6px 15px rgba(75, 95, 240, 0.19);
-      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      box-shadow: 0 8px 19px rgba(91, 91, 222, 0.23);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
       -webkit-tap-highlight-color: transparent;
     }
 
     .calculate svg {
-      width: 17px;
-      height: 17px;
+      width: 19px;
+      height: 19px;
     }
 
     .calculate:hover {
-      background: linear-gradient(110deg, #4558e8, #354bd5);
-      box-shadow: 0 8px 19px rgba(75, 95, 240, 0.25);
-      transform: translateY(-1px);
+      filter: saturate(1.12) brightness(1.04);
+      box-shadow: 0 10px 24px rgba(91, 91, 222, 0.29);
+      transform: translateY(-2px);
     }
 
     .calculate:active {
       transform: translateY(0);
-      box-shadow: 0 3px 9px rgba(75, 95, 240, 0.18);
+      box-shadow: 0 4px 10px rgba(91, 91, 222, 0.2);
     }
 
     button:focus-visible {
-      outline: 3px solid rgba(75, 95, 240, 0.28);
+      outline: 3px solid rgba(102, 85, 232, 0.3);
       outline-offset: 3px;
     }
 
     .result {
-      margin-top: 22px;
-      padding: 21px;
-      border: 1px solid #e2e7ff;
-      border-radius: 14px;
+      margin-top: 25px;
+      padding: 24px;
+      border: 1px solid #dce4ff;
+      border-radius: 16px;
       background:
-        linear-gradient(145deg, #f8f9ff, #f1f3ff);
-      animation: reveal 0.22s ease-out;
+        radial-gradient(circle at 100% 0%, rgba(119, 143, 255, 0.14), transparent 45%),
+        linear-gradient(140deg, #f2f3ff, #f0f8ff 65%, #f0fbf7);
+      animation: reveal 0.23s ease-out;
     }
 
     @keyframes reveal {
       from {
         opacity: 0;
-        transform: translateY(5px);
+        transform: translateY(7px);
       }
       to {
         opacity: 1;
@@ -300,35 +307,37 @@
     }
 
     .result-label {
-      margin: 0 0 9px;
-      color: #6874b2;
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 1.15px;
+      margin: 0 0 10px;
+      color: #6559bd;
+      font-size: 12px;
+      font-weight: 850;
+      letter-spacing: 1.3px;
     }
 
     .result-time {
       margin: 0;
-      color: #263b9c;
-      font-size: clamp(30px, 8vw, 38px);
-      font-weight: 780;
-      letter-spacing: -1.4px;
+      color: #3545a4;
+      font-size: clamp(35px, 8vw, 43px);
+      font-weight: 800;
+      letter-spacing: -1.6px;
       line-height: 1.2;
       font-variant-numeric: tabular-nums;
       overflow-wrap: anywhere;
     }
 
     .result-date {
-      margin: 8px 0 0;
-      color: #7d86a4;
-      font-size: 12.5px;
-      font-weight: 500;
+      margin: 9px 0 0;
+      color: #687594;
+      font-size: 14px;
+      font-weight: 550;
     }
 
     .warning {
-      border-color: #f0dfb7;
-      background: var(--warning-bg);
-      animation: reveal 0.22s ease-out;
+      border-color: #f2dba9;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(255, 206, 117, 0.2), transparent 42%),
+        var(--warning-bg);
+      animation: reveal 0.23s ease-out;
     }
 
     .warning .result-label {
@@ -338,49 +347,49 @@
     .warning-message {
       margin: 0;
       color: #795719;
-      font-size: 13px;
+      font-size: 14px;
       line-height: 1.7;
     }
 
     .actions {
       display: flex;
-      gap: 10px;
-      margin-top: 19px;
+      gap: 11px;
+      margin-top: 21px;
     }
 
     .actions button {
-      min-height: 43px;
-      padding: 10px 13px;
-      border-radius: 9px;
-      font-size: 12px;
-      font-weight: 700;
+      min-height: 47px;
+      padding: 11px 15px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 750;
       cursor: pointer;
-      transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+      transition: background 0.17s ease, border-color 0.17s ease, transform 0.17s ease;
       -webkit-tap-highlight-color: transparent;
     }
 
     .copy {
       flex: 1.2;
-      border: 1px solid #dfe4ff;
-      background: #e9edff;
-      color: #3f51c4;
+      border: 1px solid #d8dcff;
+      background: #e7eaff;
+      color: #4e4bc0;
     }
 
     .copy:hover {
-      background: #dfe5ff;
-      border-color: #cfd7ff;
+      background: #dce1ff;
+      border-color: #c5ccff;
     }
 
     .reset {
       flex: 0.8;
-      border: 1px solid #e1e5ed;
-      background: #fff;
-      color: #566176;
+      border: 1px solid #dcebe7;
+      background: #edf8f4;
+      color: #287c67;
     }
 
     .reset:hover {
-      background: #f5f6fa;
-      border-color: #d2d8e4;
+      background: #e0f3eb;
+      border-color: #c8e7da;
     }
 
     .actions button:active {
@@ -391,19 +400,18 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      margin: 25px 0 0;
-      color: #9aa2b1;
-      font-size: 10.5px;
-      font-weight: 500;
-      letter-spacing: 0.1px;
+      gap: 7px;
+      margin: 28px 0 0;
+      color: #8590a7;
+      font-size: 12px;
+      font-weight: 550;
       text-align: center;
     }
 
     .footer svg {
-      width: 13px;
-      height: 13px;
-      color: #8d99ac;
+      width: 15px;
+      height: 15px;
+      color: #4b9b83;
       flex: 0 0 auto;
     }
 
@@ -415,40 +423,62 @@
       }
 
       .calculator {
-        max-width: 430px;
-        padding: 27px 22px 24px;
-        border-radius: 17px;
+        max-width: 450px;
+        padding: 29px 23px 25px;
+        border-radius: 19px;
       }
 
       .topline {
-        margin-bottom: 23px;
-      }
-
-      .subtitle {
         margin-bottom: 26px;
       }
 
+      .heading {
+        font-size: clamp(28px, 7vw, 32px);
+      }
+
+      .subtitle {
+        margin: 11px 0 28px;
+        font-size: 15px;
+      }
+
       .field {
-        margin-bottom: 20px;
+        margin-bottom: 23px;
+      }
+
+      label {
+        font-size: 14.5px;
       }
 
       input {
-        min-height: 52px;
-        font-size: 16px;
+        min-height: 57px;
+        font-size: 17px;
+      }
+
+      .hint {
+        font-size: 12.5px;
       }
 
       .calculate {
-        min-height: 52px;
+        min-height: 56px;
+        font-size: 15.5px;
+      }
+
+      .result {
+        padding: 21px;
+      }
+
+      .footer {
+        margin-top: 25px;
       }
     }
 
-    @media (max-width: 360px) {
+    @media (max-width: 370px) {
       body {
         padding: 14px 10px;
       }
 
       .calculator {
-        padding: 24px 17px 21px;
+        padding: 25px 18px 22px;
       }
 
       .brand-name {
@@ -456,12 +486,21 @@
       }
 
       .shift-badge {
-        padding: 6px 8px;
-        font-size: 10px;
+        padding: 8px 9px;
+        font-size: 11px;
+      }
+
+      .heading {
+        font-size: 27px;
       }
 
       .actions {
         gap: 8px;
+      }
+
+      .actions button {
+        padding-inline: 10px;
+        font-size: 13px;
       }
     }
 
@@ -606,7 +645,6 @@
         return { valid: false, error: "Please enter a duration." };
       }
 
-      // Colon format must contain exactly hours:minutes:seconds.
       if (text.includes(":")) {
         const match = text.match(/^(\d+):(\d{1,2}):(\d{1,2})$/);
 
@@ -792,7 +830,6 @@
     }
 
     function calculateLogoutTime() {
-      // Check local device time before validating or calculating.
       const currentTime = new Date();
       const currentHour = currentTime.getHours();
 
@@ -812,7 +849,6 @@
         return;
       }
 
-      // Exact calculation formula.
       const startingTime =
         Date.now() - (input1.seconds - input2.seconds) * 1000;
 
@@ -852,7 +888,6 @@
         await navigator.clipboard.writeText(calculatedText);
         copyButton.textContent = "Copied!";
       } catch (error) {
-        // Fallback for browsers that do not allow Clipboard API access.
         const temporaryInput = document.createElement("textarea");
         temporaryInput.value = calculatedText;
         temporaryInput.style.position = "fixed";
@@ -904,7 +939,6 @@
     copyButton.addEventListener("click", copyLogoutTime);
     resetButton.addEventListener("click", resetCalculator);
 
-    // Allow Enter to calculate from either input.
     [loginInput, subtractInput].forEach((input) => {
       input.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
