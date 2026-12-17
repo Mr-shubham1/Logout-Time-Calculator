@@ -161,7 +161,7 @@
     }
 
     .heading {
-      margin: 0 0 8px;
+      margin: 0;
       font-size: clamp(1.45rem, 4.6vw, 1.85rem);
       font-weight: 700;
       line-height: 1.18;
@@ -170,17 +170,9 @@
       text-wrap: balance;
     }
 
-    .subtitle {
-      margin: 0;
-      color: var(--ink-secondary);
-      font-size: 14.5px;
-      line-height: 1.58;
-      max-width: 46ch;
-    }
-
     .divider {
       height: 1px;
-      margin: 22px 0;
+      margin: 18px 0 22px;
       background: #edf1f7;
       border: 0;
     }
@@ -622,7 +614,7 @@
       text-align: right;
     }
 
-    /* Warning State (12:00 AM - 3:00 AM) */
+    /* Warning State (12:00 AM - 3:00 PM) */
     .warning-box {
       padding: 18px;
       border: 1px solid var(--warn-dark-border);
@@ -812,9 +804,6 @@
     <main class="instrument">
       <section class="workspace" aria-labelledby="calculator-heading">
         <h1 class="heading" id="calculator-heading">Calculate your logout time</h1>
-        <p class="subtitle">
-          Enter your elapsed login duration and yesterday's post&#8209;midnight break to calculate your 8&#8209;hour shift logout time.
-        </p>
 
         <hr class="divider">
 
@@ -916,7 +905,7 @@
               </div>
               <div class="ledger-row">
                 <dt>Restricted Window</dt>
-                <dd>12:00 AM – 3:00 AM</dd>
+                <dd>12:00 AM – 3:00 PM</dd>
               </div>
               <div class="ledger-row">
                 <dt>Processing</dt>
@@ -962,10 +951,10 @@
             <div class="warning-box" role="alert">
               <h2 class="warning-title">Calculation Temporarily Unavailable</h2>
               <p class="warning-message" id="warningMessage">
-                You can't calculate logout time between 12:00 AM and 3:00 AM. Please try again after 3:00 AM.
+                You can't calculate logout time between 12:00 AM and 3:00 PM. Please try again after 3:00 PM.
               </p>
               <p class="warning-note">
-                Calculations automatically resume at 3:00 AM local device time.
+                Calculations automatically resume at 3:00 PM local device time.
               </p>
             </div>
           </div>
@@ -1207,7 +1196,7 @@
 
     function isRestrictedTime(date) {
       const hour = date.getHours();
-      return hour >= 0 && hour < 3;
+      return hour >= 0 && hour < 15;
     }
 
     function computeShiftMetrics(nowMs, loginSeconds, subtractSeconds) {
@@ -1333,7 +1322,7 @@
       warningPanel.hidden = false;
       resultActions.hidden = true;
       warningMessage.textContent =
-        "You can't calculate logout time between 12:00 AM and 3:00 AM. Please try again after 3:00 AM.";
+        "You can't calculate logout time between 12:00 AM and 3:00 PM. Please try again after 3:00 PM.";
       resetCopyButton();
     }
 
