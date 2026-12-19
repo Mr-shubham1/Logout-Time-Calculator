@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f2f5fa">
   <title>Logout Time Calculator — 8-Hour Shift Completion Tool</title>
-  <meta name="description" content="A simple, free logout time calculator. Calculate your 8-hour shift logout time using your current login duration and previous break time.">
+  <meta name="description" content="A simple, free logout time calculator. Calculate your 8-hour net online shift logout time using your current login duration and current accumulated break time.">
   <meta property="og:title" content="Logout Time Calculator — 8-Hour Shift Completion Tool">
-  <meta property="og:description" content="Calculate your exact 8-hour shift logout time using your current login duration and previous post-midnight break time.">
+  <meta property="og:description" content="Calculate your exact 8-hour net online shift logout time using your current login duration and current accumulated break time.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
   <style>
@@ -812,7 +812,7 @@
             <div class="field-header">
               <label for="loginTime">Current Login Time</label>
             </div>
-            <p class="field-caption">Total elapsed login duration shown on your tracker.</p>
+            <p class="field-caption">Total elapsed login duration shown on your tracker (online and break time).</p>
             <div class="input-shell">
               <input
                 id="loginTime"
@@ -823,41 +823,41 @@
                 autocorrect="off"
                 autocapitalize="off"
                 spellcheck="false"
-                placeholder="e.g. 5h 18m 16s or 05:18:16"
+                placeholder="e.g. 7h 10m 00s or 07:10:00"
                 aria-describedby="loginHint"
               >
               <span class="field-status-icon" id="loginIcon" aria-hidden="true"></span>
             </div>
             <p class="hint" id="loginHint" aria-live="polite">
-              Example: 5h 18m 16s
+              Example: 7h 10m 00s
             </p>
           </div>
 
-          <div class="field" id="subtractField" data-state="idle">
+          <div class="field" id="breakField" data-state="idle">
             <div class="field-header">
-              <label for="subtractTime">Time to Be Subtracted</label>
+              <label for="breakTime">Current Break Time</label>
               <button class="quick-zero" id="zeroBreakButton" type="button">
                 No break (0s)
               </button>
             </div>
-            <p class="field-caption">Yesterday's LOGIN duration taken after 12:00 AM.</p>
+            <p class="field-caption">Total accumulated break duration, including any break time carried over from yesterday after 12:00 AM.</p>
             <div class="input-shell">
               <input
-                id="subtractTime"
-                name="subtractTime"
+                id="breakTime"
+                name="breakTime"
                 type="text"
                 inputmode="text"
                 autocomplete="off"
                 autocorrect="off"
                 autocapitalize="off"
                 spellcheck="false"
-                placeholder="e.g. 25m 30s or 0s"
-                aria-describedby="subtractHint"
+                placeholder="e.g. 45m 00s or 00:45:00"
+                aria-describedby="breakHint"
               >
-              <span class="field-status-icon" id="subtractIcon" aria-hidden="true"></span>
+              <span class="field-status-icon" id="breakIcon" aria-hidden="true"></span>
             </div>
-            <p class="hint" id="subtractHint" aria-live="polite">
-              Example: 25m 30s
+            <p class="hint" id="breakHint" aria-live="polite">
+              Example: 45m 00s
             </p>
           </div>
 
@@ -932,7 +932,7 @@
 
             <dl class="ledger">
               <div class="ledger-row">
-                <dt>Estimated Shift Start</dt>
+                <dt>Estimated Login Start</dt>
                 <dd id="metricStart">--</dd>
               </div>
               <div class="ledger-row">
@@ -988,14 +988,14 @@
 
     const form = document.getElementById("calculatorForm");
     const loginInput = document.getElementById("loginTime");
-    const subtractInput = document.getElementById("subtractTime");
+    const breakInput = document.getElementById("breakTime");
 
     const loginField = document.getElementById("loginField");
-    const subtractField = document.getElementById("subtractField");
+    const breakField = document.getElementById("breakField");
     const loginIcon = document.getElementById("loginIcon");
-    const subtractIcon = document.getElementById("subtractIcon");
+    const breakIcon = document.getElementById("breakIcon");
     const loginHint = document.getElementById("loginHint");
-    const subtractHint = document.getElementById("subtractHint");
+    const breakHint = document.getElementById("breakHint");
 
     const zeroBreakButton = document.getElementById("zeroBreakButton");
     const copyButton = document.getElementById("copyButton");
@@ -1199,21 +1199,39 @@
       return hour >= 0 && hour < 15;
     }
 
-    function computeShiftMetrics(nowMs, loginSeconds, subtractSeconds) {
-      const netSeconds = loginSeconds - subtractSeconds;
-      const startingTime = nowMs - netSeconds * 1000;
-      const logoutTime = startingTime + SHIFT_SECONDS * 1000;
-      const remainingSeconds = SHIFT_SECONDS - netSeconds;
-      const rawPercent = (netSeconds / SHIFT_SECONDS) * 100;
+    function computeShiftMetrics(nowMs, loginSeconds, breakSeconds) {
+      if (breakSeconds > loginSeconds) {
+        return {
+          valid: false,
+          error: "Current break duration cannot exceed current login duration."
+        };
+      }
+
+      // Net online time = total login duration minus accumulated break duration.
+      const netOnlineSeconds = loginSeconds - breakSeconds;
+      const remainingSeconds = SHIFT_SECONDS - netOnlineSeconds;
+      const isComplete = remainingSeconds <= 0;
+
+      // Logout timestamp is only projected forward when remaining online time is positive.
+      const logoutTimestamp = isComplete
+        ? null
+        : nowMs + remainingSeconds * 1000;
+
+      // Login start reflects the start of the full current login duration (Input 1).
+      const loginStartTimestamp = nowMs - loginSeconds * 1000;
+
+      const rawPercent = (netOnlineSeconds / SHIFT_SECONDS) * 100;
       const progress = Math.max(0, Math.min(100, Math.round(rawPercent)));
 
       return {
-        netSeconds,
-        startingTime,
-        logoutTime,
+        valid: true,
+        netOnlineSeconds,
         remainingSeconds,
+        logoutTimestamp,
+        loginStartTimestamp,
         progress,
-        isComplete: remainingSeconds <= 0
+        isComplete,
+        overtimeSeconds: isComplete ? Math.abs(remainingSeconds) : 0
       };
     }
 
@@ -1277,7 +1295,7 @@
             iconEl,
             hintEl,
             "idle",
-            type === "login" ? "Example: 5h 18m 16s" : "Example: 25m 30s"
+            type === "login" ? "Example: 7h 10m 00s" : "Example: 45m 00s"
           );
         }
         return { valid: false };
@@ -1298,6 +1316,25 @@
         "Recognized · " + formatDuration(parsed.seconds)
       );
       return parsed;
+    }
+
+    function validateBreakAgainstLogin(loginParsed, breakParsed) {
+      if (!loginParsed.valid || !breakParsed.valid) {
+        return true;
+      }
+
+      if (breakParsed.seconds > loginParsed.seconds) {
+        setFieldVisual(
+          breakField,
+          breakIcon,
+          breakHint,
+          "invalid",
+          "Current break duration cannot exceed current login duration."
+        );
+        return false;
+      }
+
+      return true;
     }
 
     function showReadyState() {
@@ -1329,14 +1366,15 @@
     function calculateLogoutTime(event) {
       if (event) event.preventDefault();
 
-      const now = new Date();
+      const nowMs = Date.now();
+      const now = new Date(nowMs);
       if (isRestrictedTime(now)) {
         showRestrictedTimeWarning();
         scrollReadoutOnMobile();
         return;
       }
 
-      const input1 = validateField(
+      const loginParsed = validateField(
         loginInput,
         loginField,
         loginIcon,
@@ -1344,72 +1382,108 @@
         "login",
         true
       );
-      const input2 = validateField(
-        subtractInput,
-        subtractField,
-        subtractIcon,
-        subtractHint,
-        "subtract",
+      const breakParsed = validateField(
+        breakInput,
+        breakField,
+        breakIcon,
+        breakHint,
+        "break",
         true
       );
 
-      if (!input1.valid || !input2.valid) {
+      if (!loginParsed.valid || !breakParsed.valid) {
         showReadyState();
-        if (!input1.valid) {
+        if (!loginParsed.valid) {
           loginInput.focus();
         } else {
-          subtractInput.focus();
+          breakInput.focus();
         }
         return;
       }
 
+      if (!validateBreakAgainstLogin(loginParsed, breakParsed)) {
+        showReadyState();
+        breakInput.focus();
+        return;
+      }
+
       const metrics = computeShiftMetrics(
-        now.getTime(),
-        input1.seconds,
-        input2.seconds
+        nowMs,
+        loginParsed.seconds,
+        breakParsed.seconds
       );
 
-      const logoutDate = new Date(metrics.logoutTime);
-      const startDate = new Date(metrics.startingTime);
+      if (!metrics.valid) {
+        setFieldVisual(breakField, breakIcon, breakHint, "invalid", metrics.error);
+        showReadyState();
+        breakInput.focus();
+        return;
+      }
 
-      const formattedTime = formatClockTime(logoutDate);
-      const formattedDisplayDate = formatFullDate(logoutDate);
-      const formattedCopyDate = formatCopyDate(logoutDate);
-
-      calculatedText = formattedTime + " · " + formattedCopyDate;
+      const loginStartDate = new Date(metrics.loginStartTimestamp);
 
       readout.dataset.mode = "result";
       readoutEyebrowIcon.innerHTML = EYEBROW_ICONS.result;
-      readoutEyebrowText.textContent = "Your Logout Time";
       readyPanel.hidden = true;
       warningPanel.hidden = true;
       resultPanel.hidden = false;
       resultActions.hidden = false;
 
-      resultTime.textContent = formattedTime;
-      resultDate.textContent = formattedDisplayDate;
-
       if (metrics.isComplete) {
-        const over = Math.abs(metrics.remainingSeconds);
-        resultRelative.textContent =
-          over === 0
-            ? "8-hour shift target reached now"
-            : "Shift target completed · " + formatDuration(over) + " elapsed";
-        metricRemainingLabel.textContent = "Overtime Elapsed";
-        metricRemaining.textContent = formatDuration(over);
+        const formattedNowTime = formatClockTime(now);
+        const formattedNowDisplayDate = formatFullDate(now);
+        const formattedNowCopyDate = formatCopyDate(now);
+
+        readoutEyebrowText.textContent = "Shift Complete";
+        resultTime.textContent = "Target Reached";
+        resultDate.textContent = formattedNowDisplayDate;
+
+        if (metrics.overtimeSeconds === 0) {
+          resultRelative.textContent = "8-hour online-time target reached now";
+          metricRemainingLabel.textContent = "Time Remaining";
+          metricRemaining.textContent = "0s";
+          calculatedText =
+            "Shift Complete · 8-hour target reached now (" +
+            formattedNowTime +
+            " · " +
+            formattedNowCopyDate +
+            ")";
+        } else {
+          const overtimeText = formatDuration(metrics.overtimeSeconds);
+          resultRelative.textContent = "Target completed " + overtimeText + " ago";
+          metricRemainingLabel.textContent = "Overtime Elapsed";
+          metricRemaining.textContent = overtimeText;
+          calculatedText =
+            "Shift Complete · Target completed " +
+            overtimeText +
+            " ago (" +
+            formattedNowTime +
+            " · " +
+            formattedNowCopyDate +
+            ")";
+        }
       } else {
+        const logoutDate = new Date(metrics.logoutTimestamp);
+        const formattedTime = formatClockTime(logoutDate);
+        const formattedDisplayDate = formatFullDate(logoutDate);
+        const formattedCopyDate = formatCopyDate(logoutDate);
+
+        readoutEyebrowText.textContent = "Your Logout Time";
+        resultTime.textContent = formattedTime;
+        resultDate.textContent = formattedDisplayDate;
         resultRelative.textContent =
           "Remaining · " + formatDuration(metrics.remainingSeconds);
         metricRemainingLabel.textContent = "Time Remaining";
         metricRemaining.textContent = formatDuration(metrics.remainingSeconds);
+        calculatedText = formattedTime + " · " + formattedCopyDate;
       }
 
       progressPercent.textContent = metrics.progress + "% of 8h";
       progressTrack.setAttribute("aria-valuenow", String(metrics.progress));
       progressFill.style.width = metrics.progress + "%";
 
-      metricStart.textContent = formatClockTime(startDate);
-      metricNet.textContent = formatDuration(metrics.netSeconds);
+      metricStart.textContent = formatClockTime(loginStartDate);
+      metricNet.textContent = formatDuration(metrics.netOnlineSeconds);
 
       resetCopyButton();
       scrollReadoutOnMobile();
@@ -1471,61 +1545,57 @@
 
     function resetCalculator() {
       loginInput.value = "";
-      subtractInput.value = "";
+      breakInput.value = "";
 
       setFieldVisual(
         loginField,
         loginIcon,
         loginHint,
         "idle",
-        "Example: 5h 18m 16s"
+        "Example: 7h 10m 00s"
       );
       setFieldVisual(
-        subtractField,
-        subtractIcon,
-        subtractHint,
+        breakField,
+        breakIcon,
+        breakHint,
         "idle",
-        "Example: 25m 30s"
+        "Example: 45m 00s"
       );
 
       showReadyState();
       loginInput.focus();
     }
 
-    loginInput.addEventListener("input", () => {
-      validateField(loginInput, loginField, loginIcon, loginHint, "login", false);
-      if (readout.dataset.mode !== "ready") {
-        showReadyState();
-      }
-    });
-
-    subtractInput.addEventListener("input", () => {
-      validateField(
-        subtractInput,
-        subtractField,
-        subtractIcon,
-        subtractHint,
-        "subtract",
+    function syncLiveValidation() {
+      const loginParsed = validateField(
+        loginInput,
+        loginField,
+        loginIcon,
+        loginHint,
+        "login",
         false
       );
+      const breakParsed = validateField(
+        breakInput,
+        breakField,
+        breakIcon,
+        breakHint,
+        "break",
+        false
+      );
+      validateBreakAgainstLogin(loginParsed, breakParsed);
+
       if (readout.dataset.mode !== "ready") {
         showReadyState();
       }
-    });
+    }
+
+    loginInput.addEventListener("input", syncLiveValidation);
+    breakInput.addEventListener("input", syncLiveValidation);
 
     zeroBreakButton.addEventListener("click", () => {
-      subtractInput.value = "0s";
-      validateField(
-        subtractInput,
-        subtractField,
-        subtractIcon,
-        subtractHint,
-        "subtract",
-        false
-      );
-      if (readout.dataset.mode !== "ready") {
-        showReadyState();
-      }
+      breakInput.value = "0s";
+      syncLiveValidation();
       if (!loginInput.value.trim()) {
         loginInput.focus();
       }
