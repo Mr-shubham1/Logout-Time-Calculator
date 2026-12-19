@@ -53,11 +53,6 @@
       --error-bg: #fff1f2;
       --error-ring: rgba(225, 29, 72, 0.14);
 
-      --warn-dark: #fbbf24;
-      --warn-dark-bg: rgba(245, 158, 11, 0.12);
-      --warn-dark-border: rgba(251, 191, 36, 0.30);
-      --warn-dark-copy: #fde68a;
-
       /* Radii & Motion */
       --radius-shell: 22px;
       --radius-control: 12px;
@@ -431,10 +426,6 @@
       background: radial-gradient(400px 280px at 92% 6%, rgba(16, 185, 129, 0.16), transparent 70%);
     }
 
-    .readout[data-mode="warning"]::before {
-      background: radial-gradient(400px 280px at 92% 6%, rgba(245, 158, 11, 0.18), transparent 70%);
-    }
-
     .readout-top {
       display: flex;
       align-items: center;
@@ -463,10 +454,6 @@
 
     .readout[data-mode="result"] .readout-eyebrow {
       color: var(--valid-dark);
-    }
-
-    .readout[data-mode="warning"] .readout-eyebrow {
-      color: var(--warn-dark);
     }
 
     .live-clock {
@@ -612,35 +599,6 @@
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       text-align: right;
-    }
-
-    /* Warning State (12:00 AM - 3:00 PM) */
-    .warning-box {
-      padding: 18px;
-      border: 1px solid var(--warn-dark-border);
-      border-radius: 14px;
-      background: var(--warn-dark-bg);
-    }
-
-    .warning-title {
-      margin: 0 0 8px;
-      color: var(--warn-dark);
-      font-size: 16px;
-      font-weight: 650;
-      letter-spacing: -0.015em;
-    }
-
-    .warning-message {
-      margin: 0;
-      color: var(--warn-dark-copy);
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .warning-note {
-      margin: 12px 0 0;
-      color: var(--ink-inverse-muted);
-      font-size: 12.5px;
     }
 
     /* Result Actions */
@@ -904,10 +862,6 @@
                 <dd>8h 00m 00s</dd>
               </div>
               <div class="ledger-row">
-                <dt>Restricted Window</dt>
-                <dd>12:00 AM – 3:00 PM</dd>
-              </div>
-              <div class="ledger-row">
                 <dt>Processing</dt>
                 <dd>100% on your device</dd>
               </div>
@@ -944,19 +898,6 @@
                 <dd id="metricRemaining">--</dd>
               </div>
             </dl>
-          </div>
-
-          <!-- Restricted Time Warning State -->
-          <div class="state-panel" id="warningPanel" hidden>
-            <div class="warning-box" role="alert">
-              <h2 class="warning-title">Calculation Temporarily Unavailable</h2>
-              <p class="warning-message" id="warningMessage">
-                You can't calculate logout time between 12:00 AM and 3:00 PM. Please try again after 3:00 PM.
-              </p>
-              <p class="warning-note">
-                Calculations automatically resume at 3:00 PM local device time.
-              </p>
-            </div>
           </div>
         </div>
 
@@ -1011,7 +952,6 @@
 
     const readyPanel = document.getElementById("readyPanel");
     const resultPanel = document.getElementById("resultPanel");
-    const warningPanel = document.getElementById("warningPanel");
     const resultActions = document.getElementById("resultActions");
 
     const resultTime = document.getElementById("resultTime");
@@ -1024,15 +964,12 @@
     const metricNet = document.getElementById("metricNet");
     const metricRemainingLabel = document.getElementById("metricRemainingLabel");
     const metricRemaining = document.getElementById("metricRemaining");
-    const warningMessage = document.getElementById("warningMessage");
 
     const EYEBROW_ICONS = {
       ready:
         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>',
       result:
-        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
-      warning:
-        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>'
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>'
     };
 
     const VALID_ICON_SVG =
@@ -1194,11 +1131,6 @@
       return sign + seconds + "s";
     }
 
-    function isRestrictedTime(date) {
-      const hour = date.getHours();
-      return hour >= 0 && hour < 15;
-    }
-
     function computeShiftMetrics(nowMs, loginSeconds, breakSeconds) {
       if (breakSeconds > loginSeconds) {
         return {
@@ -1344,22 +1276,7 @@
       readoutEyebrowText.textContent = "Current Local Time";
       readyPanel.hidden = false;
       resultPanel.hidden = true;
-      warningPanel.hidden = true;
       resultActions.hidden = true;
-      resetCopyButton();
-    }
-
-    function showRestrictedTimeWarning() {
-      calculatedText = "";
-      readout.dataset.mode = "warning";
-      readoutEyebrowIcon.innerHTML = EYEBROW_ICONS.warning;
-      readoutEyebrowText.textContent = "Restricted Hours";
-      readyPanel.hidden = true;
-      resultPanel.hidden = true;
-      warningPanel.hidden = false;
-      resultActions.hidden = true;
-      warningMessage.textContent =
-        "You can't calculate logout time between 12:00 AM and 3:00 PM. Please try again after 3:00 PM.";
       resetCopyButton();
     }
 
@@ -1368,11 +1285,6 @@
 
       const nowMs = Date.now();
       const now = new Date(nowMs);
-      if (isRestrictedTime(now)) {
-        showRestrictedTimeWarning();
-        scrollReadoutOnMobile();
-        return;
-      }
 
       const loginParsed = validateField(
         loginInput,
@@ -1425,7 +1337,6 @@
       readout.dataset.mode = "result";
       readoutEyebrowIcon.innerHTML = EYEBROW_ICONS.result;
       readyPanel.hidden = true;
-      warningPanel.hidden = true;
       resultPanel.hidden = false;
       resultActions.hidden = false;
 
